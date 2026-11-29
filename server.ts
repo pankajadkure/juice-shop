@@ -178,13 +178,19 @@ function configureApp (app: ReturnType<typeof express>, seq: typeof sequelize) {
   /* Compression for all requests */
   app.use(compression())
 
-  /* Bludgeon solution for possible CORS problems: Allow everything! */
-  app.options('*', cors())
-  app.use(cors())
+  /* Restrict CORS to the application's own origin */
+  const corsOptions: cors.CorsOptions = {
+    origin: config.get<string>('server.baseUrl'),
+    optionsSuccessStatus: 200
+  }
+  app.options('*', cors(corsOptions))
+  app.use(cors(corsOptions))
 
   /* Security middleware */
+  app.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: true }))
   app.use(helmet.noSniff())
   app.use(helmet.frameguard())
+  app.use(helmet.contentSecurityPolicy())
   // app.use(helmet.xssFilter()); // = no protection from persisted XSS via RESTful API
   app.disable('x-powered-by')
   app.use(featurePolicy({
