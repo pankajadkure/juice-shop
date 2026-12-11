@@ -208,6 +208,16 @@ function configureApp (app: ReturnType<typeof express>, seq: typeof sequelize) {
     }
   }))
 
+  /* Prevent caching of dynamic/HTML responses */
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.headers.accept?.includes('text/html')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
+      res.setHeader('Pragma', 'no-cache')
+      res.setHeader('Expires', '0')
+    }
+    next()
+  })
+
   /* Hiring header */
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.append('X-Recruiting', config.get('application.securityTxt.hiring'))
